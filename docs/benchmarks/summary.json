@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "available_logical_cpus": 9,
+    "build": "GCC 14.2.0, CMake Release (-O3 -DNDEBUG), C++20; baseline uses LEDGER_SCAN_BASELINE=ON",
+    "run_count": 3,
+    "filesystem": "ext4 rw,nosuid,nodev,relatime",
+    "seed": 847,
+    "duplicate_rate": 0.08,
+    "late_rate_for_new_events": 0.12,
+    "sync_batch": 1000,
+    "query_mix": "80% up to 5 minutes, 10% up to 60 minutes, 10% full horizon",
+    "settings": {
+      "small": {
+        "events": 20000,
+        "campaigns": 6,
+        "minutes": 5000,
+        "queries": 1200
+      },
+      "large": {
+        "events": 250000,
+        "campaigns": 6,
+        "minutes": 50000,
+        "queries": 2000
+      }
+    },
+    "timing": "Fresh databases; warm OS cache allowed. Query samples exclude CLI startup, recovery and JSON I/O. Restart timings include process startup and emitting stats. Ingest includes JSON parsing and sync."
+  },
+  "median": {
+    "small": {
+      "baseline": {
+        "accepted_events": 18459,
+        "ingest_input_per_second": 166073.1530483595,
+        "ingest_accepted_per_second": 153277.21660598338,
+        "ingest_seconds": 0.120428857,
+        "peak_rss_kib": 7788,
+        "wal_restart_ms": 13.699005,
+        "checkpoint_restart_ms": 12.200841,
+        "query_cli_seconds": 0.037565088,
+        "query_p50_ns": 12744,
+        "query_p95_ns": 26610,
+        "narrow_query_p95_ns": 26350
+      },
+      "optimized": {
+        "accepted_events": 18459,
+        "ingest_input_per_second": 152738.02420673158,
+        "ingest_accepted_per_second": 140969.5594416029,
+        "ingest_seconds": 0.130943163,
+        "peak_rss_kib": 7784,
+        "wal_restart_ms": 16.492465000000003,
+        "checkpoint_restart_ms": 13.268197,
+        "query_cli_seconds": 0.017873312,
+        "query_p50_ns": 270,
+        "query_p95_ns": 12985,
+        "narrow_query_p95_ns": 411
+      }
+    },
+    "large": {
+      "baseline": {
+        "accepted_events": 230018,
+        "ingest_input_per_second": 144271.10737690292,
+        "ingest_accepted_per_second": 132739.80630648183,
+        "ingest_seconds": 1.732848694,
+        "peak_rss_kib": 74772,
+        "wal_restart_ms": 272.420884,
+        "checkpoint_restart_ms": 169.00664300000003,
+        "query_cli_seconds": 0.678956839,
+        "query_p50_ns": 171112,
+        "query_p95_ns": 397458,
+        "narrow_query_p95_ns": 395173
+      },
+      "optimized": {
+        "accepted_events": 230018,
+        "ingest_input_per_second": 149844.67400781697,
+        "ingest_accepted_per_second": 137867.88890372016,
+        "ingest_seconds": 1.6683943,
+        "peak_rss_kib": 74772,
+        "wal_restart_ms": 369.805673,
+        "checkpoint_restart_ms": 159.437138,
+        "query_cli_seconds": 0.218403234,
+        "query_p50_ns": 581,
+        "query_p95_ns": 165301,
+        "narrow_query_p95_ns": 1142
+      }
+    }
+  }
+}

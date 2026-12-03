@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!CMakeLists.txt
+!requirements.txt
+!src/
+!src/**
+!tests/
+!tests/**
+!third_party/
+!third_party/**
+!scripts/
+!scripts/backup.py

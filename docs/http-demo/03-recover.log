@@ -1,0 +1,4 @@
+{"event":"recovered","recovery_us":1342,"replayed":693,"tail_repaired_bytes":0,"wal_bytes":93659}
+{"duration_us":16837,"event":"http_request","route":"ingest","status":200}
+{"duration_us":11950,"event":"http_request","route":"ingest","status":200}
+{"event":"shutdown","listener_ok":true}

@@ -1,0 +1,9 @@
+/build*/
+/.venv/
+/data/
+/demo-output/
+/demo-data/
+__pycache__/
+*.pyc
+/http-evidence/
+/http-results/

@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "available_logical_cpus": 9,
+    "build": "GCC 14.2.0 Release (-O3 -DNDEBUG), original CLI baseline",
+    "run_count": 3,
+    "filesystem": "ext4 rw,nosuid,nodev,relatime",
+    "seed": 847,
+    "duplicate_rate": 0.08,
+    "late_rate_for_new_events": 0.12,
+    "sync_batch": 1000,
+    "query_mix": "80% up to 5 minutes, 10% up to 60 minutes, 10% full horizon",
+    "settings": {
+      "small": {
+        "events": 20000,
+        "campaigns": 6,
+        "minutes": 5000,
+        "queries": 1200
+      },
+      "large": {
+        "events": 250000,
+        "campaigns": 6,
+        "minutes": 50000,
+        "queries": 2000
+      }
+    },
+    "timing": "Fresh databases; warm OS cache allowed. Query samples exclude CLI startup, recovery and JSON I/O. Restart timings include process startup and emitting stats. Ingest includes JSON parsing and sync."
+  },
+  "median": {
+    "small": {
+      "baseline": {
+        "accepted_events": 18459,
+        "ingest_input_per_second": 119333.7116768884,
+        "ingest_accepted_per_second": 110139.04919218416,
+        "ingest_seconds": 0.167597234,
+        "peak_rss_kib": 7784,
+        "wal_restart_ms": 18.958509,
+        "checkpoint_restart_ms": 15.725804,
+        "query_cli_seconds": 0.037903773,
+        "query_p50_ns": 12684,
+        "query_p95_ns": 26870,
+        "narrow_query_p95_ns": 27001
+      },
+      "optimized": {
+        "accepted_events": 18459,
+        "ingest_input_per_second": 99572.17917069697,
+        "ingest_accepted_per_second": 91900.14276559476,
+        "ingest_seconds": 0.200859318,
+        "peak_rss_kib": 7784,
+        "wal_restart_ms": 17.319859,
+        "checkpoint_restart_ms": 15.917394000000002,
+        "query_cli_seconds": 0.025629232,
+        "query_p50_ns": 271,
+        "query_p95_ns": 13496,
+        "narrow_query_p95_ns": 561
+      }
+    },
+    "large": {
+      "baseline": {
+        "accepted_events": 230018,
+        "ingest_input_per_second": 127281.24566497578,
+        "ingest_accepted_per_second": 117107.9102614656,
+        "ingest_seconds": 1.964154253,
+        "peak_rss_kib": 74772,
+        "wal_restart_ms": 338.62825499999997,
+        "checkpoint_restart_ms": 187.328774,
+        "query_cli_seconds": 0.68174488,
+        "query_p50_ns": 186240,
+        "query_p95_ns": 448133,
+        "narrow_query_p95_ns": 454584
+      },
+      "optimized": {
+        "accepted_events": 230018,
+        "ingest_input_per_second": 139471.87310512466,
+        "ingest_accepted_per_second": 128324.16523157826,
+        "ingest_seconds": 1.792476106,
+        "peak_rss_kib": 74772,
+        "wal_restart_ms": 287.258031,
+        "checkpoint_restart_ms": 190.92183500000002,
+        "query_cli_seconds": 0.23844405,
+        "query_p50_ns": 621,
+        "query_p95_ns": 179908,
+        "narrow_query_p95_ns": 1273
+      }
+    }
+  }
+}

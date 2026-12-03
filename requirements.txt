@@ -1,0 +1,2 @@
+duckdb==2.0.1
+nlohmann_json==3.12.0

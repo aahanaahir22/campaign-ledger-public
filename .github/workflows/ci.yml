@@ -1,0 +1,51 @@
+name: Campaign Ledger CI
+on:
+  push:
+  pull_request:
+jobs:
+  linux:
+    runs-on: ${{ matrix.runner }}
+    name: Linux / ${{ matrix.mode }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: release
+            runner: ubuntu-24.04
+            flags: -DCMAKE_BUILD_TYPE=Release
+          - mode: asan-ubsan
+            runner: ubuntu-24.04
+            flags: -DCMAKE_BUILD_TYPE=Debug -DLEDGER_SANITIZE=ON
+          - mode: tsan
+            runner: ubuntu-22.04
+            flags: -DCMAKE_BUILD_TYPE=Debug -DLEDGER_THREAD_SANITIZE=ON
+    env:
+      ASAN_OPTIONS: halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1
+      TSAN_OPTIONS: halt_on_error=1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: cmake -S . -B build ${{ matrix.flags }} -DCMAKE_CXX_FLAGS_DEBUG=-g1
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure
+  container:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t campaign-ledger:ci .
+      - name: Container smoke test
+        run: |
+          set -eu
+          docker run -d --name ledger-ci --network host campaign-ledger:ci
+          trap 'docker logs ledger-ci; docker rm -f ledger-ci' EXIT
+          curl --fail --retry 10 --retry-connrefused http://127.0.0.1:8080/health/ready
+          printf '%s\n' '{"event_id":"ci","campaign_id":"launch","event_type":"impression","event_time_ms":0}' |
+            curl --fail --data-binary @- http://127.0.0.1:8080/v1/events
+          curl --fail 'http://127.0.0.1:8080/v1/campaigns/launch/metrics?start_ms=0&end_ms=60000' |
+            python -c 'import json, sys; assert json.load(sys.stdin)["impressions"] == 1'
+          docker stop ledger-ci
