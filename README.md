@@ -1,8 +1,8 @@
 # Campaign Ledger
 
-[Open the Vercel demo](https://campaign-ledger-sepia.vercel.app/) (Vercel sign-in required) · [v1.0 release notes](RELEASE-v1.0.md) · [HTTP benchmarks](docs/HTTP_BENCHMARKS.md)
+[Open the public recovery replay](https://campaign-ledger-sepia.vercel.app/#replay) · [v1.0 release notes](RELEASE-v1.0.md) · [HTTP benchmarks](docs/HTTP_BENCHMARKS.md)
 
-Campaign Ledger is a single-node C++20 analytics service for campaign events. Its HTTP and CLI interfaces share the same minute-level aggregation, event ID deduplication, and write-ahead log. The Vercel demo replays captured crash and recovery runs.
+Campaign Ledger is a single-node C++20 analytics service for campaign events. Its HTTP and CLI interfaces share the same minute-level aggregation, event ID deduplication, and write-ahead log. The public browser demo replays captured crash and recovery runs from the Linux service.
 
 | Verified result | Evidence |
 |---|---|
@@ -11,6 +11,8 @@ Campaign Ledger is a single-node C++20 analytics service for campaign events. It
 | All 600 queries per overload run succeeded while excess write requests received HTTP 429 | [Overload results](docs/HTTP_BENCHMARKS.md) |
 
 Campaign Ledger ingests campaign events, counts impressions, clicks and conversions by minute, and keeps acknowledged events recoverable after a process crash. It includes a deterministic workload generator, an independent DuckDB reference, and reproducible baseline and optimized benchmarks.
+
+[HTTP integration tests](tests/http_integration.py) · [Recorded CI run](https://github.com/aahanaahir22/campaign-ledger-public/actions/runs/47137380501) · [Run the HTTP quickstart](#v10-http-quickstart)
 
 ## Build and review in five minutes
 
@@ -100,7 +102,23 @@ python scripts/http_demo.py build/campaign-ledger-http --output http-evidence
 
 The HTTP demo runs its own processes and data on ephemeral ports. It captures
 five process kills, retries the affected input, and compares all 21 windows
-against DuckDB. The [private browser walkthrough](https://campaign-ledger-sepia.vercel.app/)
+against DuckDB. Open `http-evidence/http-capture.json` to inspect both engines’
+counts for every window. The `http` CTest case also pauses a write before its
+log sync, queries the previously committed state, then releases the write and
+checks the updated result. Run it separately with
+`ctest --test-dir build -R '^http The [public browser walkthrough](https://campaign-ledger-sepia.vercel.app/#replay)
+replays the captured evidence. It also retains the earlier CLI walkthrough.
+
+- [HTTP API](docs/API.md)
+- [Service architecture and concurrency](docs/SERVICE_DESIGN.md)
+- [Operations, Docker, backups, and rollback](docs/OPERATIONS.md)
+- [HTTP benchmarks](docs/HTTP_BENCHMARKS.md)
+- [HTTP crash data and logs](docs/http-demo/)
+- [Release verification](docs/V1_VERIFICATION.md)
+
+The HTTP dependency is cpp-httplib 0.68.0, vendored with its upstream license.
+The standalone service uses that version with C++20 and Linux facilities.
+ --output-on-failure`. The [public browser walkthrough](https://campaign-ledger-sepia.vercel.app/#replay)
 replays the captured evidence. It also retains the earlier CLI walkthrough.
 
 - [HTTP API](docs/API.md)
