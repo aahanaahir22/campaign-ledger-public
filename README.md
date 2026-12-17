@@ -1,5 +1,9 @@
 # Campaign Ledger
 
+**Paid search case study.** Compare two hotel ad headlines, inspect booking lift and assignment balance, and decide whether to roll out the change. The reproducible simulation uses 48,000 assigned users per scenario.
+
+[Try the live experiment](https://campaign-ledger-search-experiment.vercel.app/) 路 [Experiment walkthrough and source](experiments/search-headline/) 路 [One-page results](experiments/search-headline/readout.md)
+
 [Open the public recovery replay](https://campaign-ledger-sepia.vercel.app/#replay) 路 [v1.0 release notes](RELEASE-v1.0.md) 路 [HTTP benchmarks](docs/HTTP_BENCHMARKS.md)
 
 Campaign Ledger is a single-node C++20 analytics service for campaign events. Its HTTP and CLI interfaces share the same minute-level aggregation, event ID deduplication, and write-ahead log. The public browser demo replays captured crash and recovery runs from the Linux service.
@@ -106,19 +110,7 @@ against DuckDB. Open `http-evidence/http-capture.json` to inspect both engines鈥
 counts for every window. The `http` CTest case also pauses a write before its
 log sync, queries the previously committed state, then releases the write and
 checks the updated result. Run it separately with
-`ctest --test-dir build -R '^http The [public browser walkthrough](https://campaign-ledger-sepia.vercel.app/#replay)
-replays the captured evidence. It also retains the earlier CLI walkthrough.
-
-- [HTTP API](docs/API.md)
-- [Service architecture and concurrency](docs/SERVICE_DESIGN.md)
-- [Operations, Docker, backups, and rollback](docs/OPERATIONS.md)
-- [HTTP benchmarks](docs/HTTP_BENCHMARKS.md)
-- [HTTP crash data and logs](docs/http-demo/)
-- [Release verification](docs/V1_VERIFICATION.md)
-
-The HTTP dependency is cpp-httplib 0.68.0, vendored with its upstream license.
-The standalone service uses that version with C++20 and Linux facilities.
- --output-on-failure`. The [public browser walkthrough](https://campaign-ledger-sepia.vercel.app/#replay)
+`ctest --test-dir build -R '^http' --output-on-failure`. The [public browser walkthrough](https://campaign-ledger-sepia.vercel.app/#replay)
 replays the captured evidence. It also retains the earlier CLI walkthrough.
 
 - [HTTP API](docs/API.md)

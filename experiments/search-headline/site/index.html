@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paid Search Experiment | Campaign Ledger</title>
+<link rel="stylesheet" href="styles.css">
+<script src="report.js" defer></script>
+<script src="dashboard.js" defer></script>
+</head>
+<body>
+<header class="mast"><a href="./">Campaign Ledger</a><a href="https://campaign-ledger-sepia.vercel.app/#replay">Recovery replay ↗</a></header>
+<main>
+<p class="source" id="source">Simulated campaign data</p>
+<h1>Paid search experiment</h1>
+<p class="intro">Which hotel search headline should we run?</p>
+<form id="filters">
+<label>Scenario<select id="scenario"><option value="rollout">Rollout candidate</option><option value="inconclusive">Inconclusive</option><option value="imbalance">Assignment imbalance</option></select></label>
+<label>Snapshot<select id="snapshot"><option value="final">Final readout</option><option value="interim">Interim readout</option></select></label>
+<label>Start date<input id="start" type="date" required></label>
+<label>End date<input id="end" type="date" required></label>
+<label>Market<select id="market"><option value="">All markets</option></select></label>
+<label>Device<select id="device"><option value="">All devices</option></select></label>
+<button type="reset">Reset filters</button>
+</form>
+<p id="error" role="alert"></p>
+<section class="decision" aria-labelledby="verdict" aria-live="polite">
+<div><p class="label" id="view-label">Experiment decision</p><h2 id="verdict">Loading campaign…</h2><p id="memo"></p></div>
+<div class="lift"><p class="label">Booking-rate lift</p><strong id="lift">—</strong><p id="interval"></p></div>
+</section>
+<div class="cards">
+<section><h2>Assigned users</h2><strong id="assigned">—</strong><p id="balance"></p></section>
+<section><h2>Mature outcomes</h2><strong id="mature">—</strong><p id="maturity"></p></section>
+<section><h2>Booking rate</h2><strong id="rates">—</strong><p id="relative"></p></section>
+</div>
+<section class="detail">
+<h2>Performance by variant</h2>
+<p id="media-note"></p>
+<div class="table-scroll" tabindex="0" aria-label="Performance table"><table>
+<thead><tr><th scope="col">Metric</th><th scope="col">Control</th><th scope="col">Treatment</th></tr></thead>
+<tbody id="metrics"></tbody>
+</table></div>
+</section>
+<section class="detail">
+<h2>Experiment design</h2><p id="design"></p>
+<div class="resources">
+<button type="button" id="download-cohort">Download cohort CSV</button>
+<button type="button" id="download-media">Download media CSV</button>
+<a href="readout.md">One-page readout</a><a href="analysis.sql">DuckDB SQL</a><a href="analyze.py">Python analysis</a><a href="generate.py">Dataset generator</a>
+</div>
+</section>
+</main>
+</body>
+</html>
