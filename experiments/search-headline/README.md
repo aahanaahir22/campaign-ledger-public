@@ -2,7 +2,7 @@
 
 This case study tests a price-led hotel headline against a flexibility-led headline. The three deterministic scenarios use simulated traffic and are designed to exercise rollout, inconclusive, and invalid-assignment decisions. The booking service and ad account are fictional.
 
-[Start with the one-page readout](readout.md) · [Experiment protocol](brief.json) · [DuckDB queries](analysis.sql) · [Python analysis](analyze.py)
+[Open the live dashboard](https://campaign-ledger-search-experiment.vercel.app/) · [Start with the one-page readout](readout.md) · [Experiment protocol](brief.json) · [DuckDB queries](analysis.sql) · [Python analysis](analyze.py)
 
 ## Reproduce the dashboard
 

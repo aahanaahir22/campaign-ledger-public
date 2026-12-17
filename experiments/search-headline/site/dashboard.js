@@ -1,7 +1,12 @@
 "use strict";
 
 const pct = value => value == null ? "—" : (100 * value).toFixed(2) + "%";
-const pp = value => value == null ? "—" : (value >= 0 ? "+" : "") + (100 * value).toFixed(2) + " pp";
+const pp = value => {
+    if (value == null) return "—";
+    const points = 100 * value;
+    const decimals = points !== 0 && Math.abs(points) < 0.01 ? 4 : 2;
+    return (points >= 0 ? "+" : "") + points.toFixed(decimals) + " pp";
+};
 const integer = value => value.toLocaleString("en-US");
 const rate = (x, y) => y ? x / y : null;
 const money = (cents, currency) => cents == null ? "—" : new Intl.NumberFormat("en-US", {
@@ -121,7 +126,7 @@ function render(reports) {
     const split = `${pct(treatmentShare)} assigned to treatment`;
     show("balance", isFull && srm != null ? `${split} · balance p ${srm < .001 ? "< 0.001" : "= " + srm.toFixed(3)}` : split);
     show("mature", integer(control.mature + treatment.mature));
-    show("maturity", `Assigned through ${cutoff} · snapshot ${brief.as_of} UTC`);
+    show("maturity", `Assigned through ${cutoff < brief.end ? cutoff : brief.end} · snapshot ${brief.as_of} UTC`);
     show("rates", `${pct(p0)} → ${pct(p1)}`);
     show("relative", p0 && delta != null ? `${pct(delta / p0)} relative lift` : "Relative lift unavailable");
     show("media-note", "Spend and CTR use the selected UTC dates. CPA uses mature click dates and last-click confirmed bookings. Missing spend leaves spend and CPA unavailable.");

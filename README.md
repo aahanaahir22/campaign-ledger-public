@@ -2,7 +2,7 @@
 
 **Paid search case study.** Compare two hotel ad headlines, inspect booking lift and assignment balance, and decide whether to roll out the change. The reproducible simulation uses 48,000 assigned users per scenario.
 
-[Experiment walkthrough and source](experiments/search-headline/) · [One-page results](experiments/search-headline/readout.md)
+[Try the live experiment](https://campaign-ledger-search-experiment.vercel.app/) · [Experiment walkthrough and source](experiments/search-headline/) · [One-page results](experiments/search-headline/readout.md)
 
 [Open the public recovery replay](https://campaign-ledger-sepia.vercel.app/#replay) · [v1.0 release notes](RELEASE-v1.0.md) · [HTTP benchmarks](docs/HTTP_BENCHMARKS.md)
 
