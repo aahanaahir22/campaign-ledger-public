@@ -105,11 +105,11 @@
         <p>Use the interim snapshot to see how incomplete follow-up changes the decision.</p>
       </div>
       <form id="filters" class="filters">
-        <label>Snapshot<select id="snapshot"><option value="final">Final readout</option><option value="interim">Interim readout</option></select></label>
+        <label><span id="label-snapshot">Snapshot</span><select id="snapshot" aria-labelledby="label-snapshot"><option value="final">Final readout</option><option value="interim">Interim readout</option></select></label>
         <label>Start date<input id="start" type="date" required></label>
         <label>End date<input id="end" type="date" required></label>
-        <label>Market<select id="market"><option value="">All markets</option></select></label>
-        <label>Device<select id="device"><option value="">All devices</option></select></label>
+        <label><span id="label-market">Market</span><select id="market" aria-labelledby="label-market"><option value="">All markets</option></select></label>
+        <label><span id="label-device">Device</span><select id="device" aria-labelledby="label-device"><option value="">All devices</option></select></label>
         <button type="reset" class="reset">Reset filters</button>
       </form>
       <p id="error" role="alert"></p>
