@@ -1,0 +1,22 @@
+{
+  "campaign": "Weekend hotel search",
+  "provenance": "Deterministic simulation. No live ads, platform exports, customers, or spend.",
+  "control": "Weekend hotel deals from $99",
+  "treatment": "Flexible cancellation on weekend hotels",
+  "hypothesis": "A flexibility-led headline increases confirmed bookers per assigned eligible user.",
+  "assignment_unit": "Eligible user",
+  "treatment_share": 0.5,
+  "baseline_booking_rate": 0.04,
+  "minimum_detectable_lift": 0.008,
+  "alpha": 0.05,
+  "power": 0.8,
+  "start": "2026-10-05",
+  "end": "2026-11-01",
+  "as_of": "2026-11-23",
+  "booking_days": 7,
+  "cancellation_days": 14,
+  "srm_alpha": 0.001,
+  "cancellation_guardrail_pp": 3,
+  "currency": "USD",
+  "timezone": "UTC"
+}
