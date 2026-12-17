@@ -3,52 +3,171 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d19">
+<meta name="description" content="Explore a paid search headline experiment, from campaign decision to reproducible evidence.">
 <title>Paid Search Experiment | Campaign Ledger</title>
 <link rel="stylesheet" href="styles.css">
 <script src="report.js" defer></script>
 <script src="dashboard.js" defer></script>
 </head>
 <body>
-<header class="mast"><a href="./">Campaign Ledger</a><a href="https://campaign-ledger-sepia.vercel.app/#replay">Recovery replay ↗</a></header>
-<main>
-<p class="source" id="source">Simulated campaign data</p>
-<h1>Paid search experiment</h1>
-<p class="intro">Which hotel search headline should we run?</p>
-<form id="filters">
-<label>Scenario<select id="scenario"><option value="rollout">Rollout candidate</option><option value="inconclusive">Inconclusive</option><option value="imbalance">Assignment imbalance</option></select></label>
-<label>Snapshot<select id="snapshot"><option value="final">Final readout</option><option value="interim">Interim readout</option></select></label>
-<label>Start date<input id="start" type="date" required></label>
-<label>End date<input id="end" type="date" required></label>
-<label>Market<select id="market"><option value="">All markets</option></select></label>
-<label>Device<select id="device"><option value="">All devices</option></select></label>
-<button type="reset">Reset filters</button>
-</form>
-<p id="error" role="alert"></p>
-<section class="decision" aria-labelledby="verdict" aria-live="polite">
-<div><p class="label" id="view-label">Experiment decision</p><h2 id="verdict">Loading campaign…</h2><p id="memo"></p></div>
-<div class="lift"><p class="label">Booking-rate lift</p><strong id="lift">—</strong><p id="interval"></p></div>
-</section>
-<div class="cards">
-<section><h2>Assigned users</h2><strong id="assigned">—</strong><p id="balance"></p></section>
-<section><h2>Mature outcomes</h2><strong id="mature">—</strong><p id="maturity"></p></section>
-<section><h2>Booking rate</h2><strong id="rates">—</strong><p id="relative"></p></section>
-</div>
-<section class="detail">
-<h2>Performance by variant</h2>
-<p id="media-note"></p>
-<div class="table-scroll" tabindex="0" aria-label="Performance table"><table>
-<thead><tr><th scope="col">Metric</th><th scope="col">Control</th><th scope="col">Treatment</th></tr></thead>
-<tbody id="metrics"></tbody>
-</table></div>
-</section>
-<section class="detail">
-<h2>Experiment design</h2><p id="design"></p>
-<div class="resources">
-<button type="button" id="download-cohort">Download cohort CSV</button>
-<button type="button" id="download-media">Download media CSV</button>
-<a href="readout.md">One-page readout</a><a href="analysis.sql">DuckDB SQL</a><a href="analyze.py">Python analysis</a><a href="generate.py">Dataset generator</a>
-</div>
-</section>
+<a class="skip" href="#main">Skip to experiment</a>
+<header class="mast">
+  <div class="shell mast-inner">
+    <a class="wordmark" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Campaign Ledger</a>
+    <nav aria-label="On this page">
+      <a href="#cases">Scenarios</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#method">Method</a>
+    </nav>
+    <a class="quiet-link repo-link" href="https://github.com/aahanaahir22/campaign-ledger-public">GitHub <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main id="main">
+  <div class="hero">
+    <div class="shell hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> Paid search experiment</p>
+        <h1>Which headline<br>earns more <em>bookings?</em></h1>
+        <p class="intro">A hotel ad trades its price message for flexible cancellation. Follow the evidence from first click to rollout decision.</p>
+        <div class="hero-actions">
+          <a class="primary-button" href="#cases">Explore the scenarios <span aria-hidden="true">↓</span></a>
+          <a class="quiet-link" href="#method">How it works <span aria-hidden="true">↘</span></a>
+        </div>
+        <p class="source-note">Simulated campaign data</p>
+      </div>
+
+      <section id="decision" class="decision" aria-labelledby="verdict">
+        <div class="decision-top">
+          <p class="eyebrow" id="view-label">Experiment decision</p>
+          <span class="status" id="status-label">Final readout</span>
+        </div>
+        <div class="decision-readout" aria-live="polite" aria-atomic="true">
+          <h2 id="verdict">Loading campaign…</h2>
+          <p id="memo"></p>
+        </div>
+        <p class="variant-caption" id="variant-caption">Confirmed booking rate</p>
+        <div class="variants" role="group" aria-labelledby="variant-caption">
+          <div class="variant">
+            <span class="variant-key"><i aria-hidden="true"></i> Control</span>
+            <strong id="control-rate">—</strong>
+            <span id="control-headline">Price-led</span>
+          </div>
+          <div class="variant treatment">
+            <span class="variant-key"><i aria-hidden="true"></i> Treatment</span>
+            <strong id="treatment-rate">—</strong>
+            <span id="treatment-headline">Flexibility-led</span>
+          </div>
+        </div>
+        <div class="lift-block">
+          <div class="lift-heading"><span>Booking-rate lift</span><strong id="lift">—</strong></div>
+          <div id="interval-plot" class="interval-plot" aria-hidden="true" hidden>
+            <span class="zero"></span><span class="whisker"></span><span class="estimate"></span>
+          </div>
+          <div id="interval-scale" class="interval-scale" aria-hidden="true" hidden>
+            <span id="axis-left"></span><span>0 pp</span><span id="axis-right"></span>
+          </div>
+          <p id="interval" class="interval-label"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="shell content">
+    <section id="cases" class="cases" aria-labelledby="cases-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Decision scenarios</p><h2 id="cases-title">Same test, three outcomes</h2></div>
+        <p>Switch scenarios to see when to scale, hold, or investigate.</p>
+      </div>
+      <div class="case-list" role="group" aria-label="Experiment scenario">
+        <button class="case" data-scenario="rollout" aria-pressed="true" type="button">
+          <span class="case-icon" aria-hidden="true">↗</span>
+          <span><strong>Rollout candidate</strong><small>Bookings rise and clear the rollout rule.</small></span>
+          <span class="case-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="case" data-scenario="inconclusive" aria-pressed="false" type="button">
+          <span class="case-icon" aria-hidden="true">≈</span>
+          <span><strong>Inconclusive</strong><small>More clicks leave the booking result uncertain.</small></span>
+          <span class="case-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="case" data-scenario="imbalance" aria-pressed="false" type="button">
+          <span class="case-icon" aria-hidden="true">!</span>
+          <span><strong>Assignment imbalance</strong><small>The split fails the experiment quality check.</small></span>
+          <span class="case-arrow" aria-hidden="true">↗</span>
+        </button>
+      </div>
+      <p class="case-result" aria-live="polite"><span id="quick-status"></span><a href="#decision">View decision ↑</a></p>
+    </section>
+
+    <section id="evidence" class="evidence" aria-labelledby="evidence-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Evidence</p><h2 id="evidence-title">Inspect the result</h2></div>
+        <p>Use the interim snapshot to see how incomplete follow-up changes the decision.</p>
+      </div>
+      <form id="filters" class="filters">
+        <label><span id="label-snapshot">Snapshot</span><select id="snapshot" aria-labelledby="label-snapshot"><option value="final">Final readout</option><option value="interim">Interim readout</option></select></label>
+        <label>Start date<input id="start" type="date" required></label>
+        <label>End date<input id="end" type="date" required></label>
+        <label><span id="label-market">Market</span><select id="market" aria-labelledby="label-market"><option value="">All markets</option></select></label>
+        <label><span id="label-device">Device</span><select id="device" aria-labelledby="label-device"><option value="">All devices</option></select></label>
+        <button type="reset" class="reset">Reset filters</button>
+      </form>
+      <p id="error" role="alert"></p>
+      <div id="evidence-panels">
+        <div class="cards">
+          <section><h3>Assigned users</h3><strong id="assigned">—</strong><p id="balance"></p></section>
+          <section><h3>Mature outcomes</h3><strong id="mature">—</strong><p id="maturity"></p></section>
+          <section><h3>Relative booking lift</h3><strong id="relative">—</strong><p id="rates"></p></section>
+        </div>
+        <section class="metric-panel" aria-labelledby="metric-title">
+          <div class="metric-overview">
+            <div><h3 id="metric-title">Compare the variants</h3><p id="metric-note">Share of assigned users with a confirmed booking after follow-up.</p></div>
+            <div class="metric-switch" role="group" aria-label="Chart metric">
+              <button type="button" data-metric="booking" aria-pressed="true">Booking rate</button>
+              <button type="button" data-metric="ctr" aria-pressed="false">CTR</button>
+              <button type="button" data-metric="cpa" aria-pressed="false">Media CPA</button>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row"><span>Control</span><div class="bar-track" aria-hidden="true"><div id="control-bar" class="bar-fill"></div></div><strong id="control-value">—</strong></div>
+            <div class="bar-row"><span>Treatment</span><div class="bar-track" aria-hidden="true"><div id="treatment-bar" class="bar-fill"></div></div><strong id="treatment-value">—</strong></div>
+            <div class="bar-axis" aria-hidden="true"><span id="bar-zero">0</span><span id="bar-max"></span></div>
+          </div>
+          <details class="metric-details">
+            <summary>Full metric breakdown</summary>
+            <p id="media-note"></p>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Performance by variant">
+              <table>
+                <thead><tr><th scope="col">Metric</th><th scope="col">Control</th><th scope="col">Treatment</th></tr></thead>
+                <tbody id="metrics"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      </div>
+    </section>
+
+    <section id="method" class="method" aria-labelledby="method-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Method</p><h2 id="method-title">Follow the evidence</h2></div>
+        <p id="source">Deterministic simulation with fictional campaign activity.</p>
+      </div>
+      <div class="method-grid">
+        <section><h3>Assign</h3><p id="design"></p></section>
+        <section><h3>Observe</h3><p>Count one confirmed booker per assigned user. Media CPA uses last eligible click on mature click dates.</p></section>
+        <section><h3>Decide</h3><p>Check assignment balance, booking lift, uncertainty, and cancellations before recommending rollout.</p></section>
+      </div>
+      <div class="resources">
+        <a href="https://github.com/aahanaahir22/campaign-ledger-public/blob/main/experiments/search-headline/readout.md">One-page readout ↗</a>
+        <button type="button" id="download-cohort">Cohort CSV ↓</button>
+        <button type="button" id="download-media">Media CSV ↓</button>
+        <a href="analysis.sql">DuckDB SQL ↗</a>
+        <a href="analyze.py">Python analysis ↗</a>
+        <a href="generate.py">Dataset generator ↗</a>
+      </div>
+    </section>
+  </div>
 </main>
+<footer><div class="shell footer-inner"><span>Campaign Ledger</span><a href="https://campaign-ledger-sepia.vercel.app/#replay">Engineering recovery replay ↗</a><a href="#main">Back to top ↑</a></div></footer>
 </body>
 </html>

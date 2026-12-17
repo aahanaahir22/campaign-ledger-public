@@ -83,17 +83,90 @@ function download(name, table, rows) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const tones = {
+    "Rollout candidate": "rollout",
+    "Inconclusive": "hold",
+    "Keep control": "hold",
+    "Review cancellation guardrail": "hold",
+    "Investigate assignment imbalance": "investigate"
+};
+
+const mediaCpa = totals => totals.completeMatureSpend ? rate(totals.matureSpend, totals.confirmed) : null;
+const chartMetrics = {
+    booking: {
+        value: totals => rate(totals.bookers, totals.mature),
+        note: "Share of assigned users with a confirmed booking after follow-up.",
+        minimum: .01, step: .01
+    },
+    ctr: {
+        value: totals => rate(totals.clicks, totals.impressions),
+        note: "Total ad clicks divided by impressions for the selected dates.",
+        minimum: .05, step: .05
+    },
+    cpa: {
+        value: mediaCpa,
+        note: "Ad spend per last-click confirmed booking, using only mature click dates.",
+        minimum: 100, step: 100
+    }
+};
+
+function renderInterval(interval, delta) {
+    const plot = byId("interval-plot");
+    plot.hidden = byId("interval-scale").hidden = !interval;
+    show("interval", interval ? `95% confidence interval · ${pp(interval[0])} to ${pp(interval[1])}` : "Insufficient mature outcomes");
+    if (!interval) return;
+
+    const [low, high] = interval;
+    const extent = Math.max(.03, Math.ceil(Math.max(Math.abs(low), Math.abs(high)) * 100) / 100);
+    const position = value => 50 + 50 * value / extent;
+    plot.style.setProperty("--lo", `${position(low)}%`);
+    plot.style.setProperty("--span", `${position(high) - position(low)}%`);
+    plot.style.setProperty("--estimate", `${position(delta)}%`);
+    show("axis-left", pp(-extent));
+    show("axis-right", pp(extent));
+}
+
+function renderBars(control, treatment, currency) {
+    const name = document.querySelector('[data-metric][aria-pressed="true"]').dataset.metric;
+    const metric = chartMetrics[name];
+    const values = [metric.value(control), metric.value(treatment)];
+    const maximum = Math.max(metric.minimum, Math.ceil(Math.max(...values) / metric.step) * metric.step);
+    const format = name === "cpa" ? value => money(value, currency) : pct;
+    for (const [index, arm] of ["control", "treatment"].entries()) {
+        byId(`${arm}-bar`).style.setProperty("--value", `${100 * (values[index] ?? 0) / maximum}%`);
+        show(`${arm}-value`, format(values[index]));
+    }
+    show("metric-note", metric.note);
+    show("bar-zero", name === "cpa" ? money(0, currency) : "0%");
+    show("bar-max", format(maximum));
+}
+
+function activate(button) {
+    for (const option of button.parentElement.querySelectorAll("button")) {
+        option.setAttribute("aria-pressed", String(option === button));
+    }
+}
+
 function render(reports) {
     const snapshot = byId("snapshot").value;
-    const scenario = byId("scenario").value;
+    const scenario = document.querySelector('[data-scenario][aria-pressed="true"]').dataset.scenario;
     const {brief, scenarios} = reports[snapshot];
     const report = scenarios[scenario];
     const filters = Object.fromEntries(["start", "end", "market", "device"].map(key => [key, byId(key).value]));
     const error = !filters.start || !filters.end || filters.start > filters.end ||
         filters.start < brief.start || filters.end > brief.end;
     show("error", error ? "Choose a start and end date within the enrollment window." : "");
-    for (const item of document.querySelectorAll("main > section, .cards")) item.hidden = error;
-    if (error) return;
+    byId("evidence-panels").hidden = error;
+    for (const id of ["download-cohort", "download-media"]) byId(id).disabled = error;
+    if (error) {
+        show("quick-status", "Fix the date range to update the evidence.");
+        show("status-label", "Check dates");
+        show("verdict", "Check the date range");
+        show("memo", "Choose dates inside the enrollment window.");
+        for (const id of ["control-rate", "treatment-rate", "lift"]) show(id, "—");
+        renderInterval(null, null);
+        return;
+    }
     const isFull = filters.start === brief.start && filters.end === brief.end && !filters.market && !filters.device;
     const cutoff = cutoffDay(brief);
     const cohorts = filtered(report.cohort_daily, filters);
@@ -113,13 +186,19 @@ function render(reports) {
             interval = [delta - Math.hypot(p1 - low1, high0 - p0), delta + Math.hypot(high1 - p1, p0 - low0)];
         }
     }
-    document.querySelector(".decision").dataset.verdict = verdict;
+    byId("decision").dataset.tone = tones[verdict] ?? "neutral";
+    show("status-label", snapshot === "final" ? "Final readout" : "Interim readout");
+    show("quick-status", `${verdict} · ${delta == null ? "Booking-rate lift unavailable" : pp(delta) + " observed booking-rate lift"}`);
+    show("control-rate", pct(p0));
+    show("treatment-rate", pct(p1));
+    show("control-headline", brief.control);
+    show("treatment-headline", brief.treatment);
     show("source", brief.provenance);
     show("view-label", isFull ? "Experiment decision" : "Exploratory breakdown");
     show("verdict", verdict);
     show("memo", memos[verdict]);
     show("lift", pp(delta));
-    show("interval", interval ? `95% CI ${pp(interval[0])} to ${pp(interval[1])}` : "Insufficient mature outcomes");
+    renderInterval(interval, delta);
     const treatmentShare = rate(treatment.assigned, control.assigned + treatment.assigned);
     show("assigned", integer(control.assigned + treatment.assigned));
     const srm = report.summary.srm_p;
@@ -128,7 +207,8 @@ function render(reports) {
     show("mature", integer(control.mature + treatment.mature));
     show("maturity", `Assigned through ${cutoff < brief.end ? cutoff : brief.end} · snapshot ${brief.as_of} UTC`);
     show("rates", `${pct(p0)} → ${pct(p1)}`);
-    show("relative", p0 && delta != null ? `${pct(delta / p0)} relative lift` : "Relative lift unavailable");
+    show("relative", p0 && delta != null ? `${delta > 0 ? "+" : ""}${pct(delta / p0)}` : "—");
+    renderBars(control, treatment, brief.currency);
     show("media-note", "Spend and CTR use the selected UTC dates. CPA uses mature click dates and last-click confirmed bookings. Missing spend leaves spend and CPA unavailable.");
     show("design", `50/50 assignment by eligible user. ${integer(report.summary.target_per_arm)} users per arm planned for a ${pp(brief.minimum_detectable_lift)} effect at 80% power. Bookings mature after ${brief.booking_days} days plus ${brief.cancellation_days} days for cancellations.`);
 
@@ -143,7 +223,7 @@ function render(reports) {
         ["CTR", a => pct(rate(a.clicks, a.impressions))],
         ["Spend", a => a.completeSpend && a.mediaRows > 0 ? money(a.spend, brief.currency) : "—"],
         ["Mature attributed bookings", a => integer(a.confirmed)],
-        ["Media CPA", a => money(a.completeMatureSpend ? rate(a.matureSpend, a.confirmed) : null, brief.currency)],
+        ["Media CPA", a => money(mediaCpa(a), brief.currency)],
         ["Cancellation rate", a => pct(rate(a.cancellations, a.bookings))]
     ];
     byId("metrics").replaceChildren(...displayRows.map(([label, left, right = left]) => {
@@ -179,8 +259,15 @@ if (typeof document !== "undefined") {
         byId("filters").addEventListener("change", () => render(reports));
         byId("filters").addEventListener("submit", event => event.preventDefault());
         byId("filters").addEventListener("reset", () => setTimeout(() => render(reports), 0));
+        for (const button of document.querySelectorAll("[data-scenario], [data-metric]")) {
+            button.addEventListener("click", () => {
+                activate(button);
+                render(reports);
+            });
+        }
         render(reports);
-    }).catch(() => {
+    }).catch(error => {
+        console.error(error);
         show("verdict", "Campaign data unavailable");
     });
 }
