@@ -163,6 +163,7 @@ function render(reports) {
         show("status-label", "Check dates");
         show("verdict", "Check the date range");
         show("memo", "Choose dates inside the enrollment window.");
+        show("result-context", "The evidence updates once you enter a valid date range.");
         for (const id of ["control-rate", "treatment-rate", "lift"]) show(id, "—");
         renderInterval(null, null);
         return;
@@ -186,7 +187,7 @@ function render(reports) {
             interval = [delta - Math.hypot(p1 - low1, high0 - p0), delta + Math.hypot(high1 - p1, p0 - low0)];
         }
     }
-    byId("decision").dataset.tone = tones[verdict] ?? "neutral";
+    byId("decision-panel").dataset.tone = tones[verdict] ?? "neutral";
     show("status-label", snapshot === "final" ? "Final readout" : "Interim readout");
     show("quick-status", `${verdict} · ${delta == null ? "Booking-rate lift unavailable" : pp(delta) + " observed booking-rate lift"}`);
     show("control-rate", pct(p0));
@@ -197,6 +198,14 @@ function render(reports) {
     show("view-label", isFull ? "Experiment decision" : "Exploratory breakdown");
     show("verdict", verdict);
     show("memo", memos[verdict]);
+    const ctr0 = rate(control.clicks, control.impressions);
+    const ctr1 = rate(treatment.clicks, treatment.impressions);
+    const resultContext = {
+        "Inconclusive": `Clicks improved from ${pct(ctr0)} to ${pct(ctr1)}, but the booking result did not clear the rollout rule.`,
+        "Rollout candidate": `Confirmed booking rate rose from ${pct(p0)} to ${pct(p1)} and cleared the planned threshold.`,
+        "Investigate assignment imbalance": "The group sizes departed from the planned split. Investigate how users were assigned before making a campaign decision."
+    };
+    show("result-context", resultContext[verdict] ?? memos[verdict]);
     show("lift", pp(delta));
     renderInterval(interval, delta);
     const treatmentShare = rate(treatment.assigned, control.assigned + treatment.assigned);
@@ -244,6 +253,21 @@ function render(reports) {
 if (typeof document !== "undefined") {
     Promise.resolve(window.campaignReports).then(reports => {
         const {brief, scenarios} = reports.final;
+        show("ad-control", brief.control);
+        show("ad-treatment", brief.treatment);
+        const receipt = byId("prediction-receipt");
+        for (const button of document.querySelectorAll("[data-prediction]")) {
+            button.addEventListener("click", () => {
+                activate(button);
+                const choice = button.dataset.prediction === "control" ? "Price-led" : "Flexibility-led";
+                show("prediction-status", `${choice} selected. Reveal the outcome when you are ready.`);
+                show("prediction-receipt", `Your prediction: ${choice}. Compare your pick with the experiment result.`);
+                receipt.hidden = true;
+            });
+        }
+        byId("reveal").addEventListener("click", () => {
+            receipt.hidden = !document.querySelector('[data-prediction][aria-pressed="true"]');
+        });
         byId("start").defaultValue = byId("start").min = byId("end").min = brief.start;
         byId("end").defaultValue = byId("start").max = byId("end").max = brief.end;
         byId("start").value = brief.start;
