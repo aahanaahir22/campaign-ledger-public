@@ -1,0 +1,30 @@
+name: Growth evidence
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  growth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure
+      - run: python -m unittest discover -s growth -v
+        env:
+          LEDGER_BINARY: ${{ github.workspace }}/build/campaign-ledger-http
+      - run: python growth/build_demo.py --binary build/campaign-ledger-http --output demo-output/growth
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campaign-ledger-aggregate-evidence
+          path: demo-output/growth
