@@ -1,0 +1,60 @@
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/600.css";
+import "./lib/explore.js";
+import {createAuthClient} from "@neon/auth";
+import {optimize} from "./lib/forecast.js";
+const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
+const auth=createAuthClient(import.meta.env.VITE_NEON_AUTH_URL);
+const status=t=>{$("status").textContent=t;};
+const num=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:0});
+const usd=n=>Number(n).toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+function metrics(target,entries){$(target).replaceChildren(...entries.map(([label,value])=>{const d=el("div","","metric");d.append(el("span",label),el("strong",value));return d;}));}
+function download(data,name,type){const blob=new Blob([data],{type});const url=URL.createObjectURL(blob),link=el("a","");link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+let forecast, workspace, state, rawKey, exportCursor="", authUser;
+function calculate(){try{
+ const inputs={budget:+$("budget").value,unitMargin:+$("margin").value,risk:+$("risk").value/100,segments:[{name:"Search",spend:+$("s1").value,bookings:+$("b1").value},{name:"Display",spend:+$("s2").value,bookings:+$("b2").value}]};
+ const result=optimize(inputs);forecast={provenance:"illustrative user assumptions; not causal",inputs,result};
+ document.querySelectorAll(".preset").forEach(b=>{const active=+b.dataset.budget===inputs.budget;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});
+ const diff=result.bookings-result.equal;
+ $("forecast-comparison").replaceChildren(el("b",(diff>=0?"+":"")+num(diff)),el("span","modeled bookings vs. equal allocation"+(result.equal>0?" ("+(100*diff/result.equal).toFixed(1)+"% change)":"")));
+ $("forecast-download").disabled=false;
+ metrics("forecast-stats",[["Expected bookings",num(result.bookings)],["Equal split bookings",num(result.equal)],["Contribution after spend",usd(result.profit)],["Sensitivity range",usd(result.downside)+" – "+usd(result.upside)]]);
+ $("alloc").replaceChildren(...result.cases.map(c=>{const d=el("div","","allocation"),bar=el("div","","bar"),fill=el("span","");fill.style.width=(100*c.spend/inputs.budget)+"%";bar.append(fill);d.append(el("strong",c.name+": "+usd(c.spend)),bar,el("span",num(c.bookings)+" modeled bookings"));return d;}));$("forecast-error").textContent="";
+ }catch(e){forecast=null;$("forecast-download").disabled=true;$("forecast-stats").replaceChildren();$("forecast-comparison").replaceChildren();$("alloc").replaceChildren();$("forecast-error").textContent=e.message;}}
+document.querySelectorAll(".preset").forEach(b=>{b.setAttribute("aria-pressed",String(+b.dataset.budget===10000));b.addEventListener("click",()=>{$("budget").value=b.dataset.budget;if($("forecast-form").reportValidity())calculate();});});
+$("forecast-reset").addEventListener("click",()=>{$("forecast-form").reset();calculate();});
+$("forecast-form").addEventListener("submit",e=>{e.preventDefault();calculate();});$("forecast-download").addEventListener("click",()=>{if(forecast)download(JSON.stringify(forecast,null,2),"campaign-ledger-forecast.json","application/json");});calculate();
+fetch("/bank-report.json").then(r=>{if(!r.ok)throw Error();return r.json()}).then(r=>{metrics("bank-stats",[["Campaign records",num(r.total.records)],["Subscriptions",num(r.total.subscriptions)],["Observed subscription rate",(r.total.subscription_rate*100).toFixed(2)+"%"]]);$("bank-table").replaceChildren(...r.channels.map(c=>{const row=el("tr","");for(const v of [c.channel,num(c.records),num(c.subscriptions),(100*c.subscription_rate).toFixed(2)+"%"])row.append(el("td",v));return row;}));$("bank-chart").replaceChildren(...r.channels.map(c=>{const row=el("div","","bank-row"),label=el("div","","bank-row-label"),bar=el("div","","hbar"),fill=el("span","");label.append(el("span",c.channel),el("b",(100*c.subscription_rate).toFixed(2)+"%"));fill.style.width=(100*c.subscription_rate/.2)+"%";bar.append(fill);row.append(label,bar);return row;}));$("bank-method").textContent=r.methodology;}).catch(()=>{$("bank-stats").textContent="Public report unavailable. Try refreshing.";});
+async function api(op,body={},key){let token=key;if(!token){const r=await auth.token();if(r.error||!r.data?.token)throw Error("Sign in again");token=r.data.token;}
+ const r=await fetch("/api/workspace",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({op,...body})});const json=await r.json();if(!r.ok)throw Error(json.error||"Request failed");return json;}
+function guard(fn){return async e=>{e?.preventDefault();const b=e?.submitter||e?.currentTarget;if(b instanceof HTMLButtonElement)b.disabled=true;try{await fn(e);}catch(error){status(error.message||"Request failed");}finally{if(b instanceof HTMLButtonElement)b.disabled=false;}}}
+function renderLoggedOut(){authUser=null;workspace=null;state=null;rawKey=null;exportCursor="";$("secret").textContent="";$("token-panel").hidden=true;$("auth-area").hidden=false;$("workspace-area").hidden=true;$("workarea").hidden=true;}
+async function session(){const r=await auth.getSession();if(!r.data?.user){renderLoggedOut();return;}authUser=r.data.user;$("identity").textContent="Signed in as "+(authUser.name||authUser.email||"member");$("auth-area").hidden=true;$("workspace-area").hidden=false;await list();}
+async function list(){const rows=await api("list");$("workspaces").replaceChildren(el("option","Select a workspace"));$("workspaces").firstChild.value="";for(const w of rows){const o=el("option",w.name+" ("+w.role+")");o.value=w.id;$("workspaces").append(o);}if(workspace&&rows.some(w=>w.id===workspace)){$("workspaces").value=workspace;await load();}else if(rows.length===1){workspace=rows[0].id;$("workspaces").value=workspace;await load();}else{$("workarea").hidden=true;}}
+function clearSecrets(){rawKey=null;exportCursor="";$("secret").textContent="";$("token-panel").hidden=true;}
+async function load(){if(!workspace){$("workarea").hidden=true;return;}state=await api("state",{workspace});$("workarea").hidden=false;$("workspace-title").textContent=state.name+" · "+state.role;$("current-label").textContent="Current revision: "+(state.current_revision||"none");
+ $("owner").hidden=state.role!=="owner";$("send-test").hidden=!rawKey;
+ const current=state.revisions.find(r=>r.revision===state.current_revision);
+ $("submit-review").hidden=!(state.role==="owner"&&current?.status==="draft");$("approve-review").hidden=$("request-changes").hidden=!(state.role==="reviewer"&&current?.status==="submitted");
+ $("revlist").replaceChildren(...state.revisions.map(r=>{const d=el("article","","rev"+(r.revision===state.current_revision?" current":""));d.append(el("h4","Revision "+r.revision+" · "+r.scenario),el("p",r.decision+" · "+r.provenance),el("p",(r.revision!==state.current_revision?"Historical / superseded — ":"")+r.status),el("p",r.report_id,"note"));const a=el("a","Download report");a.href=r.scenario==="bank"?"/bank-report.json":"/report-"+r.scenario+".json";a.download="campaign-ledger-"+r.scenario+".json";d.append(a);return d;}));
+ if(!state.revisions.length)$("revlist").append(el("p","No report published yet.","note"));
+ const i=state.ingestion;metrics("monitor",[["Accepted unique",num(i.accepted)],["Duplicates",num(i.duplicates)],["Conflicts",num(i.conflicts)],["Committed batches",num(i.batches)]]);$("monitor").append(el("p","Last intake: "+(i.last_at?new Date(i.last_at).toLocaleString():"No events yet"),"note"));
+ $("audit").replaceChildren(...state.audit.map(a=>el("p",a.action+" · "+(a.revision?"revision "+a.revision+" · ":"")+new Date(a.happened_at).toLocaleString(),"audit")));if(!state.audit.length)$("audit").append(el("p","No audit events yet.","note"));status("Workspace loaded.");
+}
+$("auth-toggle").addEventListener("click",()=>{const signup=$("auth-submit").value!=="signup";$("auth-submit").value=signup?"signup":"signin";$("auth-submit").textContent=signup?"Create account":"Sign in";$("auth-title").textContent=signup?"Create your account.":"Welcome back.";$("auth-description").textContent=signup?"Create a managed identity for your private workspace.":"Sign in to your private workspace.";$("name-field").hidden=!signup;$("password").autocomplete=signup?"new-password":"current-password";$("auth-switch-label").textContent=signup?"Already registered?":"New to Campaign Ledger?";$("auth-toggle").textContent=signup?"Sign in":"Create account";status("");});
+$("copy-secret").addEventListener("click",guard(async()=>{await navigator.clipboard.writeText($("secret").textContent);status("Token copied. Share it privately.");}));
+$("auth-form").addEventListener("submit",guard(async e=>{const email=$("email").value,password=$("password").value,name=$("name").value.trim();status("Connecting securely…");const r=(e.submitter||$("auth-submit")).value==="signup"?await auth.signUp.email({email,password,name:name||email.split("@")[0]}):await auth.signIn.email({email,password});$("password").value="";if(r.error)throw Error(r.error.message||"Sign-in failed");await session();if(!authUser)status("Check your email if verification is required, then sign in.");}));
+$("logout").addEventListener("click",guard(async()=>{await auth.signOut();renderLoggedOut();status("Signed out.");}));
+$("create-form").addEventListener("submit",guard(async()=>{const r=await api("create",{name:$("workspace-name").value});workspace=r.id;clearSecrets();await list();}));
+$("invite-form").addEventListener("submit",guard(async()=>{const r=await api("accept_invite",{token:$("invite-token").value.trim()});$("invite-token").value="";workspace=r.id;clearSecrets();await list();}));
+$("workspaces").addEventListener("change",guard(async()=>{workspace=$("workspaces").value;clearSecrets();await load();}));
+$("refresh").addEventListener("click",guard(load));
+$("publish-form").addEventListener("submit",guard(async()=>{await api("publish",{workspace,scenario:$("scenario").value});await load();}));
+$("invite").addEventListener("click",guard(async()=>{const r=await api("invite",{workspace});$("secret").textContent=r.token;$("token-label").textContent="One-time reviewer invitation (24 hours)";$("token-panel").hidden=false;status("Invitation created.");}));
+$("key").addEventListener("click",guard(async()=>{const r=await api("key",{workspace});rawKey=r.token;$("secret").textContent=r.token;$("token-label").textContent="Event ingestion key";$("token-panel").hidden=false;$("send-test").hidden=false;status("Ingestion key rotated.");}));
+for(const [id,op] of [["submit-review","submit"],["approve-review","approve"],["request-changes","changes_requested"]])$(id).addEventListener("click",guard(async()=>{const r=state.revisions.find(r=>r.revision===state.current_revision);await api(op,{workspace,revision:r.revision,report_id:r.report_id});await load();}));
+$("send-test").addEventListener("click",guard(async()=>{if(!rawKey)throw Error("Rotate key first");const e={event_id:"synthetic-"+crypto.randomUUID(),campaign_id:"synthetic-verification",event_type:"impression",event_time_ms:Date.now()};await api("ingest",{events:[e,e]},rawKey);await load();status("Test event accepted; identical duplicate counted.");}));
+$("export-events").addEventListener("click",guard(async()=>{const rows=await api("export",{workspace,after:exportCursor});if(!rows.length){exportCursor="";$("export-status").textContent="No further events; cursor reset.";return;}download(rows.map(r=>JSON.stringify(r)).join("\n")+"\n","campaign-ledger-events.ndjson","application/x-ndjson");exportCursor=rows.at(-1).event_id;$("export-status").textContent=rows.length+" events exported; click again for next page.";}));
+session().catch(()=>{status("Sign-in service unavailable; public reports remain available.");renderLoggedOut();});
