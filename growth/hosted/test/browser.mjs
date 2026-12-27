@@ -9,6 +9,26 @@ try{
  const base=process.env.HOSTED_TEST_URL||"http://127.0.0.1:8767";
  await page.goto(base);await page.locator("#bank-stats").getByText("45,211",{exact:true}).waitFor();
  await page.locator("#experiment-content").waitFor({state:"visible"});
+ await page.locator('#challenge-choices button').first().waitFor({state:"visible"});
+ await page.locator('#challenge-choices [data-choice="0"]').click();
+ assert.match(await page.locator("#challenge-answer").textContent(),/another move/);
+ await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
+ const challengeAxe=async()=>await page.evaluate(async()=>await axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}}));
+ assert.equal((await challengeAxe()).violations.length,0,"Challenge feedback accessibility");
+ await page.locator("#challenge-next").click();
+ await page.locator('#challenge-choices [data-choice="1"]').click();
+ assert.match(await page.locator("#challenge-answer").textContent(),/policy/);
+ await page.locator("#challenge-next").click();
+ await page.locator('#challenge-choices [data-choice="2"]').click();
+ await page.locator("#challenge-next").click();
+ assert.match(await page.locator("#challenge-result").textContent(),/2 of 3/);
+ assert.equal((await challengeAxe()).violations.length,0,"Challenge completion accessibility");
+ await page.locator("#challenge-restart").click();
+ await page.locator('#challenge-choices [data-choice="1"]').waitFor({state:"visible"});
+ await page.locator('#challenge-choices [data-choice="1"]').click();
+ await page.locator("#challenge-inspect").click();
+ await page.waitForFunction(()=>document.querySelector("#experiment-status").textContent.includes("Evidence loaded · imbalance"));
+ await page.locator("#challenge-reset").click();
  const expected={rollout:"Stage rollout",inconclusive:"Inconclusive",imbalance:"Investigate data quality",corrected:"Inconclusive"};
  for(const scenario of Object.keys(expected)){
    await page.locator('.scenario[data-scenario="'+scenario+'"]').click();
@@ -50,6 +70,6 @@ try{
     const report=JSON.parse(fs.readFileSync(await dl.path(),"utf8"));assert.ok(id.includes(report.report_id));assert.ok(dl.suggestedFilename().includes(report.report_id.slice(0,12)));
    }
  }
- console.log(JSON.stringify({widths:[1440,768,390,320],violations,downloadedForecast:true,downloadedPublicReport:true,downloadedEvidenceCases:4,reviewCorrection:true,forecastPresets:true,authToggle:true},null,2));
+ console.log(JSON.stringify({widths:[1440,768,390,320],violations,downloadedForecast:true,downloadedPublicReport:true,downloadedEvidenceCases:4,challenge:true,reviewCorrection:true,forecastPresets:true,authToggle:true},null,2));
  assert.ok(violations.every(v=>v[1].length===0),"Automated accessibility check failed");
 }finally{await browser.close();}

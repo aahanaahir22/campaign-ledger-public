@@ -9,7 +9,7 @@ commercial sensitivity forecasts, and a licensed historical marketing readout.
 
 ## Reviewer-first public demo
 
-No account is required: switch the four recorded experiment cases, inspect
+No account is required: play the optional three-decision recruiter challenge (grounded in the immutable synthetic reports), or skip straight to the full dashboard. Switch the four recorded experiment cases, inspect
 the decision gates and interval, download exact report revisions, simulate an
 approval and its supersession by corrected evidence, adjust the hypothetical
 budget, and examine licensed historical channel aggregates. The public

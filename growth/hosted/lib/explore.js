@@ -147,3 +147,94 @@ if ("IntersectionObserver" in window) {
   },{rootMargin:"-15% 0px -60% 0px"});
   links.forEach(a=>observer.observe(document.querySelector(a.hash)));
 }
+
+// A short, optional, no-login challenge built from the same immutable reports.
+const challengeCases = [
+  {
+    scenario:"imbalance", category:"Data quality", title:"A promising result. One catch.",
+    question:r=>"The treatment appears to lift confirmed bookings, but the allocation of "+num(r.analytics.Control.assigned+r.analytics.Treatment.assigned)+" users deviates from the planned 50:50 split. What would you recommend?",
+    metrics:r=>[["Booker lift",pp(r.decision.lift)],["Actual control : treatment",Math.round(100*r.analytics.Control.assigned/(r.analytics.Control.assigned+r.analytics.Treatment.assigned))+":"+Math.round(100*r.analytics.Treatment.assigned/(r.analytics.Control.assigned+r.analytics.Treatment.assigned))]],
+    options:["Scale the winning headline","Investigate assignment first","Declare the test inconclusive"], correct:1,
+    explanation:r=>"The assignment-balance gate failed. Even a positive confidence interval cannot rescue a compromised comparison. The recorded recommendation is "+r.decision.decision.toLowerCase()+".",
+    lesson:"Validate the experiment before trusting lift."
+  },
+  {
+    scenario:"rollout", category:"Commercial judgment", title:"Now the evidence holds up.",
+    question:r=>"A balanced experiment has clear positive lift and complete follow-up. Every predeclared gate is satisfied. What's the next move?",
+    metrics:r=>[["Confirmed-booker lift",pp(r.decision.lift)],["Decision gates passed",Object.values(r.decision.gates).filter(Boolean).length+"/"+Object.keys(r.decision.gates).length]],
+    options:["Immediately roll out everywhere","Stage rollout and monitor CPA","Ignore the result and restart"], correct:1,
+    explanation:r=>"The report supports a staged rollout, not an unconditional spend increase. The 95% interval runs from "+pp(r.decision.interval[0])+" to "+pp(r.decision.interval[1])+". Monitor CPA and cancellations as exposure expands.",
+    lesson:"Connect credible lift to a staged business action."
+  },
+  {
+    scenario:"corrected", category:"Stakeholder accountability", title:"Plot twist: the data changed.",
+    question:r=>"A correction arrives after an earlier report was approved. The revised booking lift is smaller and uncertainty now crosses zero. What happens to the earlier approval?",
+    metrics:r=>[["Revised booker lift",pp(r.decision.lift)],["95% interval",pp(r.decision.interval[0])+" to "+pp(r.decision.interval[1])]],
+    options:["Keep the previous approval","Publish silently without a review","Supersede and review the revision"], correct:2,
+    explanation:r=>"The corrected report is "+r.decision.decision.toLowerCase()+". Approval belongs to the exact reviewed report ID. A new revision starts as a draft, preserving prior history without carrying over stale approval.",
+    lesson:"Bind approvals to the evidence actually reviewed."
+  }
+];
+let cq=0, challengeGeneration=0, challengeReport=null, answers=[], challengeAnswered=false;
+function progress(done=false) {
+  for(let i=0;i<3;i++){
+    const p=$("challenge-progress-"+(i+1));
+    p.classList.toggle("current",!done&&i===cq);
+    p.classList.toggle("done",done||i<cq);
+  }
+  $("challenge-counter").textContent=done?"3 / 3 COMPLETE":"CASE 0"+(cq+1)+" / 03";
+  document.querySelector(".challenge-progress").setAttribute("aria-label",done?"Challenge complete":"Case "+(cq+1)+" of 3");
+}
+async function loadChallenge(shouldFocus=false) {
+  const generation=++challengeGeneration, c=challengeCases[cq];
+  challengeAnswered=false;challengeReport=null;
+  $("challenge-game").hidden=false;$("challenge-complete").hidden=true;
+  $("challenge-feedback").hidden=true;$("challenge-choices").hidden=false;$("challenge-choices").replaceChildren();$("challenge-metrics").replaceChildren();
+  $("challenge-title").textContent=c.title;$("challenge-category").textContent=c.category;
+  $("challenge-question").textContent="Loading the recorded experiment…";progress();
+  try {
+    const r=await report(c.scenario);if(generation!==challengeGeneration)return;
+    challengeReport=r;$("challenge-question").textContent=c.question(r);
+    $("challenge-metrics").replaceChildren(...c.metrics(r).map(([label,value])=>{
+      const metric=node("div","","challenge-metric"), name=node("small",label), val=node("strong",value);
+      if(value.length>13)val.classList.add("long-value");metric.append(name,val);return metric;
+    }));
+    $("challenge-choices").replaceChildren(...c.options.map((label,index)=>{
+      const b=node("button","","challenge-choice");b.type="button";b.dataset.choice=String(index);
+      const letter=node("span",String.fromCharCode(65+index),"choice-letter"), arrow=node("span","","css-arrow");
+      letter.setAttribute("aria-hidden","true");arrow.setAttribute("aria-hidden","true");b.append(letter,node("span",label),arrow);
+      b.addEventListener("click",()=>answerChallenge(index));return b;
+    }));
+    if(shouldFocus)$("challenge-title").focus({preventScroll:true});
+  } catch {
+    if(generation!==challengeGeneration)return;
+    $("challenge-question").textContent="Evidence temporarily unavailable. Retry, or skip directly to the dashboard.";
+    const b=node("button","Retry this case","challenge-choice");b.type="button";b.addEventListener("click",()=>loadChallenge(true));$("challenge-choices").append(b);
+  }
+}
+function answerChallenge(index) {
+  if(!challengeReport||challengeAnswered)return;
+  challengeAnswered=true;const c=challengeCases[cq], correct=index===c.correct;answers[cq]=correct;
+  $("challenge-choices").hidden=true;
+  $("challenge-feedback").hidden=false;
+  $("challenge-feedback").classList.toggle("correct",correct);
+  $("challenge-answer").textContent=correct?"That’s the policy’s call.":"The evidence suggests another move.";
+  $("challenge-explanation").textContent=c.explanation(challengeReport);
+  $("challenge-next").firstChild.textContent=cq===2?"Finish challenge ":"Next decision ";
+  $("challenge-inspect").dataset.scenario=c.scenario;$("challenge-next").focus({preventScroll:true});
+}
+function finishChallenge() {
+  $("challenge-game").hidden=true;$("challenge-complete").hidden=false;progress(true);
+  const score=answers.filter(Boolean).length;
+  $("challenge-result").textContent="Your calls matched "+score+" of 3 recorded recommendations. These are the three principles the system enforces:";
+  $("challenge-recap").replaceChildren(...challengeCases.map((c,i)=>{
+    const d=node("div");d.append(node("span",String(i+1).padStart(2,"0")),node("b",c.lesson));return d;
+  }));
+  $("challenge-completion-title").focus({preventScroll:true});
+}
+$("challenge-next").addEventListener("click",()=>{if(!challengeAnswered)return;if(cq===2){finishChallenge();}else{cq++;loadChallenge(true);}});
+function resetChallenge(){cq=0;answers=[];loadChallenge(true);}
+$("challenge-reset").addEventListener("click",resetChallenge);
+$("challenge-restart").addEventListener("click",resetChallenge);
+$("challenge-inspect").addEventListener("click",()=>{const scenario=$("challenge-inspect").dataset.scenario;if(scenario)select(scenario);});
+loadChallenge();
