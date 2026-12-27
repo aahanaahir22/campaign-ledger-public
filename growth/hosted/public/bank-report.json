@@ -1,0 +1,40 @@
+{
+  "dataset": "UCI Bank Marketing \u2014 bank-full.csv",
+  "source": "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip",
+  "citation": "Moro, S., Rita, P., & Cortez, P. (2014). Bank Marketing [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5K306.",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source_sha256": "e0bf5f5de5b846e2f18e9d90606637267d46dfa260e0f17bb12e605db5efbeb4",
+  "csv_sha256": "d1513ec63b385506f7cfce9f2c5caa9fe99e7ba4e8c3fa264b3aaf0f849ed32d",
+  "methodology": "Aggregate source records by recorded last-contact channel; count yes outcomes and sum recorded campaign contact counts. The recorded channel does not necessarily describe all contacts. This is observational data, not randomized or unique-client attribution. No costs or causal lift are present.",
+  "total": {
+    "channel": "All",
+    "records": 45211,
+    "subscriptions": 5289,
+    "reported_contacts": 124956,
+    "subscription_rate": 0.11698480458295547
+  },
+  "channels": [
+    {
+      "channel": "cellular",
+      "records": 29285,
+      "subscriptions": 4369,
+      "reported_contacts": 78780,
+      "subscription_rate": 0.14918900460986853
+    },
+    {
+      "channel": "telephone",
+      "records": 2906,
+      "subscriptions": 390,
+      "reported_contacts": 9883,
+      "subscription_rate": 0.13420509291121818
+    },
+    {
+      "channel": "unknown",
+      "records": 13020,
+      "subscriptions": 530,
+      "reported_contacts": 36293,
+      "subscription_rate": 0.040706605222734255
+    }
+  ]
+}

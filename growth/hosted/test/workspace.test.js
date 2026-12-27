@@ -1,0 +1,37 @@
+import {test,before,after} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {PGlite} from '@electric-sql/pglite';
+import {optimize} from '../lib/forecast.js';import {validateEvents} from '../lib/validation.js';
+const db=new PGlite();let id, report;
+const q=(actor,op,p={})=>db.query('select cl.command($1,$2,$3::jsonb) as r',[actor,op,JSON.stringify(p)]).then(x=>x.rows[0].r);
+const ingest=(key,events)=>db.query('select cl.ingest($1,$2::jsonb) as r',[key,JSON.stringify(events)]).then(x=>x.rows[0].r);
+const a='analyst-test',b='reviewer-test',c='outsider-test',hash='a'.repeat(64),key='b'.repeat(64);
+before(async()=>{await db.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));await db.exec(readFileSync(new URL('../seed.sql',import.meta.url),'utf8'));});
+after(async()=>db.close());
+test('workspace isolation, invite, submit, independent approval, supersession and stale rejection',async()=>{
+ id=(await q(a,'create',{name:'synthetic verification'})).id;
+ assert.equal((await q(c,'list')).length,0);
+ await assert.rejects(q(c,'state',{workspace:id}),/workspace unavailable/);
+ await assert.rejects(q(c,'publish',{workspace:id,scenario:'rollout'}),/workspace unavailable/);
+ await q(a,'invite',{workspace:id,hash});
+ await assert.rejects(q(a,'accept_invite',{hash}),/invalid invitation/);
+ await q(b,'accept_invite',{hash});await assert.rejects(q(c,'accept_invite',{hash}),/invalid invitation/);
+ report=await q(a,'publish',{workspace:id,scenario:'rollout'});
+ const p={workspace:id,...report};
+ await assert.rejects(q(b,'publish',{workspace:id,scenario:'corrected'}),/owner required/);
+ await assert.rejects(q(b,'approve',p),/independent reviewer/);
+ await q(a,'submit',p);await assert.rejects(q(a,'approve',p),/independent reviewer/);
+ await q(b,'approve',p);assert.equal((await q(b,'state',{workspace:id})).revisions[0].status,'approved');
+ const fresh=await q(a,'publish',{workspace:id,scenario:'corrected'});assert.equal(fresh.revision,2);
+ await assert.rejects(q(b,'approve',p),/stale revision/);
+ const state=await q(b,'state',{workspace:id});assert.equal(state.revisions[0].status,'draft');assert.equal(state.revisions[1].status,'approved');
+});
+test('persistent ingestion, dedupe, conflicts, scoped token, rotation, export and monitoring',async()=>{
+ await q(a,'key',{workspace:id,hash:key});const e={event_id:'x',campaign_id:'test',event_type:'impression',event_time_ms:10};
+ await assert.rejects(ingest('z'.repeat(64),[e]),/invalid ingestion key/);
+ assert.deepEqual(await ingest(key,[e,e,{...e,event_type:'click'}]),{accepted:1,duplicate:1,conflicting:1,outcome:'committed'});
+ assert.equal((await ingest(key,[e])).accepted,0);
+ const state=await q(b,'state',{workspace:id});assert.equal(Number(state.ingestion.accepted),1);assert.equal(Number(state.ingestion.duplicates),2);
+ assert.equal((await q(b,'export',{workspace:id}))[0].event_type,'impression');
+ await q(a,'key',{workspace:id,hash:'c'.repeat(64)});await assert.rejects(ingest(key,[e]),/invalid ingestion key/);
+});
+test('validation rejects unknown fields, invalid time and oversize',()=>{const e={event_id:'a',campaign_id:'b',event_type:'click',event_time_ms:0};assert.deepEqual(validateEvents([e]),[e]);assert.throws(()=>validateEvents([{...e,user_id:'private'}]));assert.throws(()=>validateEvents([{...e,event_time_ms:0.1}]));assert.throws(()=>validateEvents(Array(501).fill(e)));});
+test('forecast conserves budget, respects downside/upside, and beats equal baseline',()=>{const r=optimize({budget:1000,unitMargin:30,segments:[{name:'A',spend:500,bookings:50},{name:'B',spend:500,bookings:10}]});assert.ok(Math.abs(r.cases.reduce((s,x)=>s+x.spend,0)-1000)<0.01);assert.ok(r.bookings>=r.equal);assert.ok(r.downside<=r.profit&&r.profit<=r.upside);assert.throws(()=>optimize({budget:-1}));});

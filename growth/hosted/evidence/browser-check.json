@@ -1,0 +1,30 @@
+{
+  "widths": [
+    1440,
+    768,
+    390,
+    320
+  ],
+  "violations": [
+    [
+      1440,
+      []
+    ],
+    [
+      768,
+      []
+    ],
+    [
+      390,
+      []
+    ],
+    [
+      320,
+      []
+    ]
+  ],
+  "downloadedForecast": true,
+  "downloadedPublicReport": true,
+  "downloadedEvidenceCases": 4,
+  "scope": "Local Chromium; public workspace page and all four evidence scenarios; axe WCAG 2/2.1 A/AA rule tags; not full manual accessibility audit"
+}

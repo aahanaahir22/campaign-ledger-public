@@ -7,3 +7,7 @@ __pycache__/
 *.pyc
 /http-evidence/
 /http-results/
+/growth/hosted/node_modules/
+/growth/hosted/dist/
+/growth/hosted/.env*
+/growth/hosted/test-results/

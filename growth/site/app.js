@@ -5,7 +5,7 @@ const table=(id,rows)=>{$(id).replaceChildren(...rows.map(row=>{const tr=el("tr"
 let data, current, reviews=new Map(), superseded=new Set();
 const labels={ledger_reconciled:"Source and ledger reconcile",assignment_balance:"Assignment ratio valid",follow_up_complete:"Full follow-up window",planned_sample:"Planned sample reached",positive_interval:"Interval excludes zero",practical_lower_bound:"Lower bound meets MDE",cancellation_point_guardrail:"Cancellation guardrail"};
 function render(){
- const c=data.cases.find(x=>x.key===$("scenario").value); current=c;if(c.supersedes)superseded.add(c.supersedes);const r=c.report,d=r.decision,p=r.protocol,a=r.analytics.Control,b=r.analytics.Treatment,e=r.evidence;
+ const c=data.cases.find(x=>x.key===$("scenario").value); current=c; $("download").href="./report-"+c.key+".json"; $("download").download="campaign-ledger-"+c.report.report_id.slice(0,12)+".json";if(c.supersedes)superseded.add(c.supersedes);const r=c.report,d=r.decision,p=r.protocol,a=r.analytics.Control,b=r.analytics.Treatment,e=r.evidence;
  set("recommendation",d.decision);set("next",d.next_step);set("passcount",Object.values(d.gates).filter(Boolean).length+" / "+Object.keys(d.gates).length+" gates pass");
  set("lift",pp(d.lift));set("interval",d.interval?"Interval "+pp(d.interval[0])+" to "+pp(d.interval[1]):"No interval");
  set("assigned",fmt(a.assigned+b.assigned));set("mature",fmt(a.mature+b.mature)+" completed follow-up");set("cancel",pp(d.cancellation_delta));set("guardrail","Maximum increase: "+p.cancellation_guardrail_pp+" pp");
@@ -29,5 +29,4 @@ function reviewState(){const id=current.report.report_id,status=reviews.get(id)|
 function action(status){if(superseded.has(current.report.report_id))return;reviews.set(current.report.report_id,status);reviewState();}
 $("reset-review").addEventListener("click",()=>{reviews.clear();superseded.clear();$("scenario").value="rollout";render();});$("print").addEventListener("click",()=>window.print());
 $("scenario").addEventListener("change",render);$("submit").addEventListener("click",()=>action("Submitted"));$("approve").addEventListener("click",()=>action("Approved in demo"));$("changes").addEventListener("click",()=>action("Changes requested"));
-$("download").addEventListener("click",()=>{const a=el("a","");a.href="./report-"+current.key+".json";a.download="campaign-ledger-"+current.report.report_id.slice(0,12)+".json";a.click();});
 fetch("./data.json").then(r=>{if(!r.ok)throw Error("Unable to load evidence");return r.json();}).then(d=>{data=d;render();$("loadstatus").hidden=true;$("dashboard").hidden=false;}).catch(e=>{set("loadstatus","Could not load evidence. Rebuild the demo or refresh this page.");console.error(e);});

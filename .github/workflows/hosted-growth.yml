@@ -1,0 +1,39 @@
+name: Hosted growth workspace
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: growth/hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: growth/hosted/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_NEON_AUTH_URL: https://auth.example.invalid
+      - run: npx playwright install --with-deps chromium
+      - name: Browser accessibility and report-download checks
+        run: |
+          set -eu
+          npm exec -- vite preview --host 127.0.0.1 --port 8767 > /tmp/hosted-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8767/ >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:browser
