@@ -7,7 +7,29 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
  const base=process.env.HOSTED_TEST_URL||"http://127.0.0.1:8767";
- await page.goto(base);await page.getByText("45,211",{exact:true}).waitFor();
+ await page.goto(base);await page.locator("#bank-stats").getByText("45,211",{exact:true}).waitFor();
+ await page.locator("#experiment-content").waitFor({state:"visible"});
+ const expected={rollout:"Stage rollout",inconclusive:"Inconclusive",imbalance:"Investigate data quality",corrected:"Inconclusive"};
+ for(const scenario of Object.keys(expected)){
+   await page.locator('.scenario[data-scenario="'+scenario+'"]').click();
+   await page.waitForFunction(s=>document.querySelector("#experiment-status").textContent.includes("Evidence loaded · "+s),scenario);
+   assert.equal(await page.locator("#experiment-decision").textContent(),expected[scenario]);
+   const downloading=page.waitForEvent("download");await page.locator("#experiment-download").click();const evidence=await downloading;
+   const data=JSON.parse(fs.readFileSync(await evidence.path(),"utf8"));
+   assert.equal(data.decision.decision,expected[scenario]);assert.ok(evidence.suggestedFilename().includes(data.report_id.slice(0,12)));
+ }
+ await page.locator('.scenario[data-scenario="rollout"]').click();
+ await page.waitForFunction(()=>document.querySelector("#experiment-status").textContent.includes("Evidence loaded · rollout"));
+ await page.locator("#demo-submit").click();await page.locator("#demo-approve").click();await page.locator("#demo-correct").click();
+ await page.waitForFunction(()=>document.querySelector("#demo-status").textContent.includes("superseded"));
+ assert.equal(await page.locator("#demo-approve").isDisabled(),true);
+ assert.equal(await page.locator("#experiment-decision").textContent(),"Inconclusive");
+ await page.locator('.scenario[data-scenario="rollout"]').click();
+ await page.waitForFunction(()=>document.querySelector("#experiment-status").textContent.includes("Evidence loaded · rollout"));
+ await page.locator("#auth-toggle").click();assert.equal(await page.locator("#name-field").isVisible(),true);
+ await page.locator("#auth-toggle").click();assert.equal(await page.locator("#name-field").isVisible(),false);
+ await page.locator('.preset[data-budget="25000"]').click();assert.equal(await page.locator("#budget").inputValue(),"25000");
+ await page.locator("#forecast-reset").click();assert.equal(await page.locator("#budget").inputValue(),"10000");
  let violations=[];
  for(const width of [1440,768,390,320]){
   await page.setViewportSize({width,height:900});
@@ -28,6 +50,6 @@ try{
     const report=JSON.parse(fs.readFileSync(await dl.path(),"utf8"));assert.ok(id.includes(report.report_id));assert.ok(dl.suggestedFilename().includes(report.report_id.slice(0,12)));
    }
  }
- console.log(JSON.stringify({widths:[1440,768,390,320],violations,downloadedForecast:true,downloadedPublicReport:true,downloadedEvidenceCases:process.env.EVIDENCE_TEST_URL?4:0},null,2));
+ console.log(JSON.stringify({widths:[1440,768,390,320],violations,downloadedForecast:true,downloadedPublicReport:true,downloadedEvidenceCases:4,reviewCorrection:true,forecastPresets:true,authToggle:true},null,2));
  assert.ok(violations.every(v=>v[1].length===0),"Automated accessibility check failed");
 }finally{await browser.close();}

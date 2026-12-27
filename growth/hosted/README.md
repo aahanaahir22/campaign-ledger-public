@@ -7,6 +7,19 @@ It provides authentication via Managed Better Auth, PostgreSQL-backed role
 membership, append-only application audit actions, a persistent event intake,
 commercial sensitivity forecasts, and a licensed historical marketing readout.
 
+## Reviewer-first public demo
+
+No account is required: switch the four recorded experiment cases, inspect
+the decision gates and interval, download exact report revisions, simulate an
+approval and its supersession by corrected evidence, adjust the hypothetical
+budget, and examine licensed historical channel aggregates. The public
+approval preview is in-memory; real independently assigned approvals require
+the authenticated workspace. The responsive design includes keyboard focus
+styles, reduced-motion support, self-hosted open-source fonts and report
+downloads. Browser tests exercise all four outcomes, approval correction,
+forecast presets, six downloads and automated axe checks at 1440, 768, 390
+and 320 px.
+
 ## Review and pilot
 
 1. Sign in to the workspace. Create a private workspace (one owned workspace per identity).

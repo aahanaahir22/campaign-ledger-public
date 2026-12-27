@@ -9,6 +9,9 @@
     "test:browser": "node test/browser.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "6.0.0",
+    "@fontsource-variable/space-grotesk": "6.0.1",
+    "@fontsource/ibm-plex-mono": "6.0.1",
     "@neon/auth": "0.10.0",
     "@neondatabase/serverless": "1.2.2",
     "jose": "6.1.3",
