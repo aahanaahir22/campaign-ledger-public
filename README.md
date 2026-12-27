@@ -1,6 +1,6 @@
 # Campaign Ledger
 
-**Growth Intelligence & Experimentation (release candidate):** [integrated evidence workflow](growth/README.md) connects the original C++ ledger to versioned experiment decisions and revision-specific local review. Its new aggregate-only demo is built with the real HTTP service; existing demos remain unchanged.
+**Growth Intelligence & Experimentation (release candidate):** [Open the new public evidence studio](https://campaign-ledger-evidence-studio.vercel.app/) · [integrated evidence workflow](growth/README.md) connects the original C++ ledger to versioned experiment decisions and revision-specific local review. Its new aggregate-only demo is built with the real HTTP service; existing demos remain unchanged.
 
 **Paid search case study.** Compare two hotel ad headlines, inspect booking lift and assignment balance, and decide whether to roll out the change. The reproducible simulation uses 48,000 assigned users per scenario.
 

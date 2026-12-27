@@ -1,5 +1,7 @@
 # Campaign Ledger — Growth Intelligence & Experimentation
 
+[Public evidence studio](https://campaign-ledger-evidence-studio.vercel.app/) · [Executive and technical readout](evidence/READOUT.md)
+
 This is the first integrated release candidate for the existing C++20 ledger and
 hotel-headline experiment, not a replacement for the v1 demos.
 
@@ -102,5 +104,4 @@ and independent reviewers, authenticated workspace roles and immutable audit log
 persistent hosted ingestion, live monitoring/backups for the new analytical
 artifacts, privacy/minimum-cell policy before publishing real aggregates,
 connector contracts, cross-currency data, independent statistical reference
-suite, accessibility and load/security testing, and a documented deployment
-verification. Original v1 benchmarks remain historical, not measured v2 latency.
+suite, accessibility and load/security testing, and full mobile/accessibility verification. Original v1 benchmarks remain historical, not measured v2 latency.

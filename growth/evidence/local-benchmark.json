@@ -1,0 +1,6 @@
+{
+  "elapsed_seconds": 20.69097345299997,
+  "child_max_rss_kib_linux": 171276,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16"
+}
