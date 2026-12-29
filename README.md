@@ -1,10 +1,17 @@
 # Campaign Ledger
 
-**Paid search case study.** Compare two hotel ad headlines, inspect booking lift and assignment balance, and decide whether to roll out the change. The reproducible simulation uses 48,000 assigned users per scenario.
+**Reliable event analytics and experiment decision-making** · C++20, Linux, DuckDB and reproducible statistical analysis.
 
-[Try the live experiment](https://campaign-ledger-search-experiment.vercel.app/) · [Experiment walkthrough and source](experiments/search-headline/) · [One-page results](experiments/search-headline/readout.md)
+Two complementary ways to review the project:
 
-[Open the public recovery replay](https://campaign-ledger-sepia.vercel.app/#replay) · [v1.0 release notes](RELEASE-v1.0.md) · [HTTP benchmarks](docs/HTTP_BENCHMARKS.md)
+| Focus | Start here | What to inspect |
+|---|---|---|
+| Backend and systems | [Recovery replay](https://campaign-ledger-sepia.vercel.app/#replay) | Write-ahead log, deduplication, process-crash recovery, HTTP performance. |
+| Marketing analytics | [Live paid search experiment](https://campaign-ledger-search-experiment.vercel.app/) | Compare hotel ad headlines, assignment balance and booking lift; make a rollout decision on simulations of 48,000 assigned users per scenario. |
+
+[Experiment walkthrough and source](experiments/search-headline/) · [One-page experiment readout](experiments/search-headline/readout.md) · [v1.0 release notes](RELEASE-v1.0.md) · [HTTP benchmarks](docs/HTTP_BENCHMARKS.md)
+
+The experiment is simulated, and the recovery replay uses recorded local process-crash tests. Neither represents production marketing outcomes.
 
 Campaign Ledger is a single-node C++20 analytics service for campaign events. Its HTTP and CLI interfaces share the same minute-level aggregation, event ID deduplication, and write-ahead log. The public browser demo replays captured crash and recovery runs from the Linux service.
 
